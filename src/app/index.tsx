@@ -7,6 +7,7 @@ const games = [
   { title: 'Bé đi tìm', icon: '🔎', color: '#f9d9aa', route: '/find' },
   { title: 'Âm thanh bí ẩn', icon: '👂', color: '#c9e6f5', route: '/mystery' },
   { title: 'Biến hình thành động vật', icon: '🐘', color: '#d8e8c4', route: '/animals' },
+  { title: 'Sao biển đi dạo', icon: '🐚', color: '#aee4da', route: '/sao-bien' },
 ] as const;
 
 export default function GameMenu() {
