@@ -1,68 +1,48 @@
-import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import { loadMedia } from '@/storage/media';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GameCard } from '@/components/game-card';
 import { styles } from '@/components/game-styles';
-import { games } from '@/constants/games';
-import { useGameAudio } from '@/hooks/use-game-audio';
 
-export default function GameScreen() {
-  const { width, height } = useWindowDimensions();
-  const [media, setMedia] = useState(loadMedia);
-  const [round, setRound] = useState(0);
-  const [chosen, setChosen] = useState<number>();
-  const { play, silence } = useGameAudio(media);
-  const size = Math.min(width / 3.6, height / 2.6);
+const games = [
+  { title: 'Bé đi tìm', icon: '🔎', color: '#f9d9aa', route: '/find' },
+  { title: 'Âm thanh bí ẩn', icon: '👂', color: '#c9e6f5', route: '/mystery' },
+  { title: 'Biến hình thành động vật', icon: '🐘', color: '#d8e8c4', route: '/animals' },
+] as const;
 
-  useFocusEffect(useCallback(() => {
-    setMedia(loadMedia());
-  }, []));
-
-  function onParentPress() {
-    silence();
-    if (chosen === undefined) {
-      router.push('/parents');
-    } else {
-      setRound(1 - round);
-      setChosen(undefined);
-    }
-  }
-
+export default function GameMenu() {
   return (
-    <SafeAreaView style={[styles.page, chosen !== undefined && { backgroundColor: '#e1e8de' }]}>
-      <View style={styles.center}>
-        {chosen === undefined ? (
-          <>
-            <Text style={styles.title}>Bé đi tìm</Text>
-            <View style={styles.row}>
-              {[0, 1, 2].map(offset => {
-                const id = round * 3 + offset;
-                return (
-                  <GameCard
-                    key={id}
-                    id={id}
-                    side={size}
-                    photo={media[id].photo}
-                    onPress={() => {
-                      setChosen(id);
-                      play(id).catch(() => Alert.alert(games[id][2]));
-                    }}
-                  />
-                );
-              })}
-            </View>
-          </>
-        ) : (
-          <Text style={styles.prompt}>{games[chosen][2]}</Text>
-        )}
-      </View>
-      <Pressable style={styles.parent} delayLongPress={1500} onLongPress={onParentPress}>
-        <Text style={styles.hint}>
-          Ba mẹ giữ 1,5 giây để {chosen === undefined ? 'chỉnh trò chơi' : 'mở lượt mới'}
-        </Text>
+    <SafeAreaView style={styles.page}>
+      <ScrollView contentContainerStyle={styles.center}>
+        <Text style={styles.title}>Bé chơi gì nè?</Text>
+        <View style={styles.row}>
+          {games.map(game => (
+            <Pressable
+              key={game.route}
+              accessibilityRole="button"
+              accessibilityLabel={game.title}
+              onPress={() => router.push(game.route)}
+              style={({ pressed }) => [
+                styles.card, local.tile, { backgroundColor: game.color, opacity: pressed ? 0.75 : 1 },
+              ]}>
+              <Text style={local.icon}>{game.icon}</Text>
+              <Text style={local.name}>{game.title}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.parent}
+        delayLongPress={1500}
+        onLongPress={() => router.push('/parents')}>
+        <Text style={styles.hint}>Nhấn giữ 1,5 giây để vô Góc ba mẹ</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
+
+const local = StyleSheet.create({
+  tile: { width: 236, maxWidth: '100%', minHeight: 235, padding: 20, gap: 16 },
+  icon: { fontSize: 95 },
+  name: { fontSize: 25, fontWeight: '700', minHeight: 62, textAlign: 'center', color: '#234d42' },
+});

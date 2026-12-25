@@ -1,33 +1,38 @@
 import { Image, Pressable, Text } from 'react-native';
-import { colors, games } from '@/constants/games';
+import { colors } from '@/constants/games';
+import type { Media } from '@/storage/media';
 import { styles } from './game-styles';
 
 type Props = {
   id: number;
   side: number;
-  photo?: string;
+  activity: Media;
   selected?: boolean;
   disabled?: boolean;
   onPress: () => void;
 };
 
-export function GameCard({ id, side, photo, selected, disabled, onPress }: Props) {
+export function GameCard({ id, side, activity, selected, disabled, onPress }: Props) {
   return (
     <Pressable
-      accessibilityLabel={games[id][1]}
+      accessibilityLabel={activity.name}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       style={[
         styles.card,
-        { width: side, height: side, backgroundColor: colors[id] },
+        { width: side, height: side, backgroundColor: colors[id % colors.length] },
         selected && { borderWidth: 4, borderColor: '#285c4c' },
       ]}
     >
-      {photo ? (
-        <Image source={{ uri: photo }} style={styles.image} />
+      {activity.photo ? (
+        <Image source={{ uri: activity.photo }} style={styles.image} />
       ) : (
-        <Text style={{ fontSize: side * 0.54 }}>{games[id][0]}</Text>
+        <Text
+          numberOfLines={2}
+          style={{ fontSize: side * (activity.icon ? 0.54 : 0.16), textAlign: 'center' }}>
+          {activity.icon || activity.name}
+        </Text>
       )}
     </Pressable>
   );
