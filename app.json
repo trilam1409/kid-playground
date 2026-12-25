@@ -2,6 +2,7 @@
   "expo": {
     "name": "Bé đi tìm",
     "slug": "be-di-tim",
+    "scheme": "kid-playground",
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
@@ -15,7 +16,11 @@
       }
     },
     "plugins": [
+      "expo-router",
       "expo-audio"
-    ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
