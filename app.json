@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Bé đi tìm",
+    "slug": "be-di-tim",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.trilam.beditim",
+      "appleTeamId": "WF6U57M5C9",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Thu lời rủ chơi của ba mẹ cho bé.",
+        "NSPhotoLibraryUsageDescription": "Chọn ảnh quen thuộc cho từng trò chơi."
+      }
+    },
+    "plugins": [
+      "expo-audio"
+    ]
+  }
+}
