@@ -1,14 +1,10 @@
 // All coordinates used for drawing and hit testing are in the scene's viewport.
 export const discoveryArt = `
 <defs>
- <clipPath id="excavation"><rect id="exposed" x="-40" y="-44" width="80" height="22"/></clipPath>
  <g id="distantFish"><path d="M-9 0l-6 -4v8z M-10 0Q-3 -8 9 0Q-2 8 -10 0Z"/></g>
 </defs>
 <g id="school" fill="#448f99" opacity=".42" pointer-events="none"></g>
-<g id="snailShell" pointer-events="none"><g clip-path="url(#excavation)">
- <path d="M-28 5Q-33 -13 -18 -22Q-4 -33 11 -21Q22 -16 19 -4L32 7Q37 12 24 19Q9 25 -7 21Q-22 19 -28 5Z" fill="#d58b66" stroke="#a56955" stroke-width="2.4"/>
- <path d="M22 10Q4 23 -16 10Q-31 -2 -19 -15Q-8 -26 4 -16Q15 -6 4 2Q-5 9 -12 1Q-17 -7 -9 -11Q-3 -13 -1 -7" fill="none" stroke="#ffdab1" stroke-width="4" stroke-linecap="round"/>
- </g><path id="buriedEdge" d="M-27 0q14 -4 27 0t27 0" fill="none" stroke="#e5bd7d" stroke-width="3"/></g>
+<g id="snail"><ellipse rx="29" ry="20" fill="transparent"/><g id="snailBody"><path d="M-20 4 Q-17 -3 4 -2 Q14 -7 17 -15 Q20 -19 22 -14 L22 1 Q29 7 24 9 L-20 9Z" fill="#bba476" stroke="#8d7656" stroke-width="2"/><path d="M17 -13l-2 -6 M21 -13l3 -6" stroke="#8d7656" stroke-width="2" stroke-linecap="round"/></g><path d="M-19 7 Q-29 -5 -19 -17 Q-8 -26 3 -17 Q12 -9 7 6Z" fill="#d58b66" stroke="#a56955" stroke-width="2"/><path d="M2 1 Q-8 7 -16 -1 Q-21 -8 -14 -13 Q-7 -17 -3 -10 Q0 -6 -5 -3 Q-10 -2 -10 -7" fill="none" stroke="#ffdab1" stroke-width="3"/></g>
 <g id="seaLeaf"><ellipse rx="27" ry="18" fill="transparent"/><path d="M-22 9Q-15 -17 1 -9Q12 -17 24 -12Q17 9 3 8Q-7 15 -22 9Z" fill="#80ac58" stroke="#577f4c" stroke-width="2"/><path d="M-24 12Q-8 4 17 -9" fill="none" stroke="#cada85" stroke-width="2"/></g>
 <polyline id="walkTrail" fill="none" stroke="#b88952" opacity=".65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 8" pointer-events="none"/>`;
 
@@ -16,29 +12,16 @@ export const discoveryLogic = `
 const shoal=Array.from({length:7},()=>add(el('school'),'use',{href:'#distantFish'}));
 let schoolPhase=.07, schoolX=0, splitX=null, splitTime=0;
 let leafPhase=.25, leafSpin=0, babySide=0, crossing=-1, baby;
-let exposed=0, lastRub=null, drawing=false, waypoints=[];
+let drawing=false, waypoints=[];
+let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailRetraction=0;
 function setupDiscoveries(bg){
  baby=add(bg,'g',{'data-baby':''});
  add(baby,'ellipse',{rx:18,ry:10,fill:'#548fb8',stroke:'#396f92','stroke-width':1.5});
  add(baby,'path',{d:'M-16 0l-12 -8q-3 8 0 16z',fill:'#669fb9'});
  add(baby,'path',{d:'M-6 -6q7 -4 15 0',stroke:'#a3dbdc',fill:'none','stroke-width':2});
  add(baby,'circle',{cx:10,cy:-2,r:2,fill:'#244957'});
- pose(el('snailShell'),w*.29,h*.85,size);
- updateExcavation();
+ pose(el('snail'),w*snailX,h*.83,size);
  clearTrail();
-}
-function updateExcavation(){
- const edge=-19+45*exposed;
- el('exposed').setAttribute('height',44+edge);
- el('buriedEdge').setAttribute('transform','translate(0 '+edge+')');
- el('buriedEdge').setAttribute('opacity',.8*(1-exposed));
-}
-function rubSand(px,py){
- if(lastRub && exposed<1 && Math.hypot((px-w*.29)/size,(py-h*.85)/size)<42){
-   exposed=clamp(exposed+Math.min(12*size,Math.hypot(px-lastRub[0],py-lastRub[1]))/(180*size),0,1);
-   updateExcavation();
- }
- lastRub=[px,py];
 }
 function clearTrail(){
  waypoints=[];drawing=false;el('walkTrail').setAttribute('points','');
@@ -47,7 +30,7 @@ function showTrail(){
  el('walkTrail').setAttribute('points',[[x,y],...waypoints].map(p=>p.join(',')).join(' '));
 }
 function extendTrail(px,py){
- const r=86*size,point=[clamp(px,r,w-r),clamp(py,Math.min(h-r,h*.51+r),h-r)];
+ const r=86*size*.8,point=[clamp(px,r,w-r),clamp(py,Math.min(h-r,h*.51+r),h-r)];
  const prev=waypoints.at(-1)||[x,y];
  if(waypoints.length<512 && Math.hypot(point[0]-prev[0],point[1]-prev[1])>=5*size){
    waypoints.push(point);showTrail();
@@ -70,6 +53,17 @@ function disturbSchool(px,py){
  }
 }
 function drift(dt){
+ const hidden=time<snailHideUntil;
+ if(!hidden)snailX=clamp(snailX+snailDirection*dt*2.5*size/w,.22,.43);
+ if(snailX>=.43)snailDirection=-1;
+ if(snailX<=.22)snailDirection=1;
+ el('snail').setAttribute('transform','translate('+(w*snailX)+' '+(h*.83)+') scale('+(size*snailDirection)+' '+size+')');
+ snailRetraction+=(Number(hidden)-snailRetraction)*(1-Math.exp(-dt*3));
+ el('snailBody').setAttribute('transform','translate('+(-10*snailRetraction)+' '+(3*snailRetraction)+') scale('+(1-.65*snailRetraction)+' '+(1-.35*snailRetraction)+')');
+ if(!hidden && time>=snailTrailAt){
+   const mark=add(el('ripples'),'ellipse',{rx:3,ry:1,fill:'#b89c76',opacity:.4});
+   ripples.push({n:mark,x:w*snailX-8*size,y:h*.83+9*size,start:time,duration:5,scale:1});snailTrailAt=time+.6;
+ }
  schoolPhase=(schoolPhase+dt*.045)%1.35;
  schoolX=(schoolPhase-.16)*(w+100*size);
  shoal.forEach((fish,i)=>{

@@ -1,10 +1,11 @@
 // Rocks, crab and anemone share the same viewport units as the existing beach.
 export const tideArt = `
-<g id="crab" pointer-events="none" fill="#d76c49" stroke="#934f40" stroke-width="1.6">
+<defs><g id="crabShape" pointer-events="none" fill="#d76c49" stroke="#934f40" stroke-width="1.6">
  <g id="crabLegs" fill="none" stroke-linecap="round"><path d="M-8 0l-7 2 -4 4m11 -3l-5 4 -2 3M8 0l7 2 4 4m-11 -3l5 4 2 3"/></g>
  <path d="M-8 -2l-7 -3q-7 -1 -5 -8l4 4 2 -5q5 5 0 8 M8 -2l7 -3q7 -1 5 -8l-4 4 -2 -5q-5 5 0 8"/>
  <ellipse rx="11" ry="7"/><g fill="#453e39" stroke="none"><circle cx="-5" cy="-7" r="2"/><circle cx="5" cy="-7" r="2"/></g>
-</g>
+</g></defs>
+<g id="crabs" pointer-events="none"></g>
 <g id="crabRocks"></g>
 <g id="anemone">
  <ellipse rx="36" ry="26" cy="-9" fill="transparent"/>
@@ -15,7 +16,9 @@ export const tideArt = `
 </g>`;
 
 export const tideLogic = `
-const hideouts=[[.20,.65],[.72,.62]];
+const hideouts=[[.16,.65],[.34,.60],[.53,.72],[.72,.62],[.88,.70]];
+const crabs=Array.from({length:2},()=>add(el('crabs'),'use',{href:'#crabShape'}));
+const shuffledHomes=()=>[0,1,2,3,4].sort(()=>Math.random()-.5).slice(0,2);
 const stones=hideouts.map((_,i)=>{
  const root=add(el('crabRocks'),'g',{'data-stone':i});
  add(root,'ellipse',{rx:38,ry:22,fill:'transparent'});
@@ -28,16 +31,24 @@ const stones=hideouts.map((_,i)=>{
 const feelers=Array.from({length:13},(_,i)=>add(el('tentacles'),'path',{
  stroke:['#c17494','#df91ad','#eeafbc'][i%3],'stroke-width':4.5
 }));
-let crabHome=0,flipped=-1,flipStart=0,flow=0,withdrawAt=-10,tideTouch=null;
+let crabHomes=shuffledHomes(),flipped=-1,flipStart=0,flow=0,withdrawAt=-10,tideTouch=null,crabJourney=null;
+const crabRoam=crabs.map((_,i)=>({next:8+i*7+Math.random()*6,start:0,active:false,returning:false,offset:0,sign:i?1:-1}));
 function layoutTidePool(){
  hideouts.forEach(([px,py],i)=>pose(stones[i].root,w*px,h*py,size));
  pose(el('anemone'),w*.70,h*.91,size);
  tideTouch=null;
 }
 function startTideTouch(e){
- const stone=e.target.closest('[data-stone]');
+ crabRoam.forEach((roam,i)=>{
+   if(roam.active && Math.hypot(e.clientX-roam.x,e.clientY-roam.y)<60*size){roam.returning=true;roam.returnAt=time;roam.returnOffset=roam.offset}
+ });
+ let stone=e.target.closest('[data-stone]');
+ if(!stone){
+   const index=hideouts.findIndex(([px,py])=>Math.abs(e.clientX-w*px)<56*size && e.clientY>h*py-32*size && e.clientY<h*py+65*size);
+   if(index>=0)stone=stones[index].root;
+ }
  if(e.target.closest('#anemone')){withdrawAt=time;return true}
- if(!stone && (e.target.closest('#star,#fish,#shell,#seaLeaf,[data-baby],[data-weed],#foam') ||
+ if(!stone && (e.target.closest('#star,#fish,#clownfish,#bluefish,#shell,#seaLeaf,[data-baby],[data-weed],#foam') ||
      sand.isPointInFill(new DOMPoint(e.clientX,e.clientY))))return false;
  if(!stone)disturbSchool(e.clientX,e.clientY);
  tideTouch={id:e.pointerId,stone:stone?Number(stone.dataset.stone):-1,x:e.clientX,y:e.clientY};
@@ -47,7 +58,16 @@ function moveTideTouch(e){
  if(tideTouch?.id!==e.pointerId)return false;
  const dx=e.clientX-tideTouch.x,dy=e.clientY-tideTouch.y;
  if(tideTouch.stone>=0){
-   if(flipped<0 && Math.hypot(dx,dy)>9*size){flipped=tideTouch.stone;flipStart=time;tideTouch=null}
+   if(flipped<0 && dy < -9*size && Math.abs(dy)>Math.abs(dx)*.6){
+     flipped=tideTouch.stone;flipStart=time;tideTouch=null;
+     const roamingIndex=crabHomes.indexOf(flipped);
+     if(roamingIndex>=0)crabRoam[roamingIndex].active=false;
+     const index=crabHomes.indexOf(flipped);
+     if(index>=0){
+       const available=hideouts.map((_,i)=>i).filter(i=>!crabHomes.includes(i));
+       crabJourney={index,from:flipped,to:available[Math.floor(Math.random()*available.length)]};
+     }
+   }
  }else if(Math.abs(dx)>4 && Math.abs(dx)>Math.abs(dy)*.8){
    flow=clamp(flow+dx/(75*size),-1,1);
    tideTouch.x=e.clientX;tideTouch.y=e.clientY;
@@ -56,18 +76,38 @@ function moveTideTouch(e){
 }
 function animateTidePool(dt){
  flow*=Math.exp(-dt*.65);
- const elapsed=time-flipStart, occupied=flipped===crabHome;
+ const elapsed=time-flipStart, occupied=crabHomes.includes(flipped);
  const span=occupied?3.3:1.05;
  if(flipped>=0 && elapsed>=span){
-   if(occupied)crabHome=1-crabHome;
+   if(crabJourney)crabHomes[crabJourney.index]=crabJourney.to;
+   crabJourney=null;
    flipped=-1;
  }
  const lift=flipped<0?0:Math.min(1,elapsed/.27,(span-elapsed)/.4);
  stones.forEach(({lid},i)=>lid.setAttribute('transform','translate(0 '+(-20*(i===flipped?lift:0))+') rotate('+(-19*(i===flipped?lift:0))+')'));
- const t=flipped===crabHome?clamp((elapsed-.8)/1.9,0,1):0;
- const u=t*t*(3-2*t),a=hideouts[crabHome],b=hideouts[1-crabHome];
- pose(el('crab'),(a[0]+(b[0]-a[0])*u)*w,(a[1]+(b[1]-a[1])*u)*h+Math.sin(Math.PI*t)*15*size,size);
- el('crabLegs').setAttribute('transform','skewX('+(t>0&&t<1?Math.sin(time*30)*13:0)+')');
+ crabs.forEach((crab,i)=>{
+   let [px,py]=hideouts[crabHomes[i]];
+   let step=0;
+   const roam=crabRoam[i];
+   if(!roam.active && !crabJourney && flipped<0 && time>=roam.next){roam.active=true;roam.returning=false;roam.start=time;roam.sign=Math.random()<.5?-1:1}
+   if(roam.active && !crabJourney){
+     const age=time-roam.start;
+     if(roam.returning)roam.offset=roam.returnOffset*(1-clamp((time-roam.returnAt)/.65,0,1));
+     else roam.offset=Math.sin(Math.PI*clamp(age/7,0,1))*65*roam.sign;
+     if((roam.returning && time-roam.returnAt>=.65)||age>=7){roam.active=false;roam.offset=0;roam.next=time+9+Math.random()*13}
+     step=Math.abs(roam.offset)*.24;
+     px+=roam.offset*size/w;
+   }
+   if(crabJourney && crabJourney.index===i){
+     const t=clamp((elapsed-.65)/2.15,0,1), progress=t*t*(3-2*t);
+     const destination=hideouts[crabJourney.to];
+     px+=(destination[0]-px)*progress;
+     py+=(destination[1]-py)*progress;
+     step=Math.sin(Math.PI*t)*30*size;
+   }
+   roam.x=px*w;roam.y=py*h+step;
+   pose(crab,roam.x,roam.y,size);
+ });
  const age=time-withdrawAt;
  feelers.forEach((arm,i)=>{
    const f=i/12, reach=clamp((age-.35-f*.7)/1.15,0,1);
