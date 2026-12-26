@@ -31,8 +31,9 @@ const stones=hideouts.map((_,i)=>{
 const feelers=Array.from({length:13},(_,i)=>add(el('tentacles'),'path',{
  stroke:['#c17494','#df91ad','#eeafbc'][i%3],'stroke-width':4.5
 }));
-let crabHomes=shuffledHomes(),flipped=-1,flipStart=0,flow=0,withdrawAt=-10,tideTouch=null,crabJourney=null;
-const crabRoam=crabs.map((_,i)=>({next:8+i*7+Math.random()*6,start:0,active:false,returning:false,offset:0,sign:i?1:-1}));
+let crabHomes=shuffledHomes(),flipped=-1,flipStart=0,flow=0,flowX=-10000,flowY=-10000,withdrawAt=-10,tideTouch=null,crabJourney=null;
+function flowInfluence(px,py){return Math.max(0,1-Math.hypot(px-flowX,py-flowY)/(240*size))}
+const crabRoam=crabs.map((_,i)=>({next:8+i*7+Math.random()*6,start:0,active:false,returning:false,offset:0,sign:i?1:-1,near:false,pauseUntil:0}));
 function layoutTidePool(){
  hideouts.forEach(([px,py],i)=>pose(stones[i].root,w*px,h*py,size));
  pose(el('anemone'),w*.70,h*.91,size);
@@ -59,7 +60,7 @@ function moveTideTouch(e){
  const dx=e.clientX-tideTouch.x,dy=e.clientY-tideTouch.y;
  if(tideTouch.stone>=0){
    if(flipped<0 && dy < -9*size && Math.abs(dy)>Math.abs(dx)*.6){
-     flipped=tideTouch.stone;flipStart=time;tideTouch=null;
+     flipped=tideTouch.stone;flipStart=time;playCue('stone',e.clientX);tideTouch=null;
      const roamingIndex=crabHomes.indexOf(flipped);
      if(roamingIndex>=0)crabRoam[roamingIndex].active=false;
      const index=crabHomes.indexOf(flipped);
@@ -70,6 +71,7 @@ function moveTideTouch(e){
    }
  }else if(Math.abs(dx)>4 && Math.abs(dx)>Math.abs(dy)*.8){
    flow=clamp(flow+dx/(75*size),-1,1);
+   flowX=e.clientX;flowY=e.clientY;
    tideTouch.x=e.clientX;tideTouch.y=e.clientY;
  }
  return true;
@@ -89,13 +91,20 @@ function animateTidePool(dt){
    let [px,py]=hideouts[crabHomes[i]];
    let step=0;
    const roam=crabRoam[i];
-   if(!roam.active && !crabJourney && flipped<0 && time>=roam.next){roam.active=true;roam.returning=false;roam.start=time;roam.sign=Math.random()<.5?-1:1}
+   const near=roam.active && Math.hypot(x-roam.x,y-roam.y)<85*size;
+   if(near && !roam.near && time>=meetingUntil){meetingUntil=time+1.2;roam.pauseUntil=meetingUntil}
+   roam.near=near;
+   if(roam.active && time<roam.pauseUntil){roam.start+=dt;if(roam.returning)roam.returnAt+=dt}
+   if(!roam.active && !crabJourney && flipped<0 && time>=roam.next){roam.active=true;roam.returning=false;roam.start=time;roam.sign=Math.sign(x-hideouts[crabHomes[i]][0]*w)||1}
    if(roam.active && !crabJourney){
      const age=time-roam.start;
      if(roam.returning)roam.offset=roam.returnOffset*(1-clamp((time-roam.returnAt)/.65,0,1));
-     else roam.offset=Math.sin(Math.PI*clamp(age/7,0,1))*65*roam.sign;
-     if((roam.returning && time-roam.returnAt>=.65)||age>=7){roam.active=false;roam.offset=0;roam.next=time+9+Math.random()*13}
-     step=Math.abs(roam.offset)*.24;
+     else {
+       const peek=clamp(age/2,0,1),returning=clamp((age-4)/4,0,1);
+       roam.offset=(peek*peek*(3-2*peek))*(1-returning*returning*(3-2*returning))*48*roam.sign;
+     }
+     if((roam.returning && time-roam.returnAt>=.65)||age>=8){roam.active=false;roam.offset=0;roam.next=time+12+Math.random()*15}
+     step=Math.abs(roam.offset)*.65;
      px+=roam.offset*size/w;
    }
    if(crabJourney && crabJourney.index===i){

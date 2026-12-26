@@ -14,6 +14,7 @@ let schoolPhase=.07, schoolX=0, splitX=null, splitTime=0;
 let leafPhase=.25, leafSpin=0, babySide=0, crossing=-1, baby;
 let drawing=false, waypoints=[];
 let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailRetraction=0;
+let snailMeetingUntil=0,snailWasNear=false;
 function setupDiscoveries(bg){
  baby=add(bg,'g',{'data-baby':''});
  add(baby,'ellipse',{rx:18,ry:10,fill:'#548fb8',stroke:'#396f92','stroke-width':1.5});
@@ -54,7 +55,10 @@ function disturbSchool(px,py){
 }
 function drift(dt){
  const hidden=time<snailHideUntil;
- if(!hidden)snailX=clamp(snailX+snailDirection*dt*2.5*size/w,.22,.43);
+ const snailNear=Math.hypot(x-w*snailX,y-h*.83)<90*size;
+ if(snailNear && !snailWasNear && !hidden && time>=meetingUntil){meetingUntil=time+1.2;snailMeetingUntil=meetingUntil}
+ snailWasNear=snailNear;
+ if(!hidden && time>=snailMeetingUntil)snailX=clamp(snailX+snailDirection*dt*2.5*size/w,.22,.43);
  if(snailX>=.43)snailDirection=-1;
  if(snailX<=.22)snailDirection=1;
  el('snail').setAttribute('transform','translate('+(w*snailX)+' '+(h*.83)+') scale('+(size*snailDirection)+' '+size+')');
@@ -71,10 +75,12 @@ function drift(dt){
    const spread=splitX===null?0:Math.exp(-Math.pow((fx-splitX)/(58*size),2))*Math.max(0,1-(time-splitTime)/4);
    pose(fish,fx,h*.15+(Math.sin(time*1.6+i)*2+(i%2?1:-1)*(6+i%3+spread*19))*size,size*(.62+i%3*.08));
  });
- leafPhase=(1+leafPhase+dt*(.032+flow*.20))%1;
+ const leafX=-32*size+leafPhase*(w+64*size),leafY=h*.41+Math.sin(leafPhase*tau*2)*9*size;
+ const leafFlow=flow*flowInfluence(leafX,leafY);
+ leafPhase=(1+leafPhase+dt*(.032+leafFlow*.10))%1;
  leafSpin=Math.max(0,leafSpin-dt*1.35);
  const lx=-32*size+leafPhase*(w+64*size),ly=h*.41+Math.sin(leafPhase*tau*2)*9*size;
- el('seaLeaf').setAttribute('transform','translate('+lx+' '+ly+') rotate('+(Math.sin(time)*10+360*(1-leafSpin)**2)+') scale('+size+')');
+ el('seaLeaf').setAttribute('transform','translate('+lx+' '+ly+') rotate('+(Math.sin(time)*10+leafFlow*18+360*(1-leafSpin)**2)+') scale('+size+')');
  if(crossing>=0){
    crossing=Math.min(1,crossing+dt/5);
    if(crossing===1){babySide=1-babySide;crossing=-1}
