@@ -4,7 +4,7 @@ export const discoveryArt = `
  <g id="distantFish"><path d="M-9 0l-6 -4v8z M-10 0Q-3 -8 9 0Q-2 8 -10 0Z"/></g>
 </defs>
 <g id="school" fill="#448f99" opacity=".42" pointer-events="none"></g>
-<g id="hammerhead" visibility="hidden" pointer-events="none"><path d="M-66 0 L-95 -23 L-86 0 L-95 23 L-66 7 Q-40 20 10 14 L20 27 L31 26 L28 12 Q47 8 55 4 L73 11 L80 8 L76 2 L80 -7 L73 -10 L55 -5 Q44 -9 28 -13 L21 -34 L10 -14 Q-40 -19 -66 0Z" fill="#668b90" stroke="#456e75" stroke-width="2"/><path d="M-52 5 Q0 15 51 3" fill="none" stroke="#aac4bd" stroke-width="3"/><circle cx="69" cy="-5" r="2.5" fill="#263f43"/></g>
+<g id="hammerhead" visibility="hidden" pointer-events="none"><path d="M-52 -5 L-92 -25 Q-80 -8 -77 0 Q-80 8 -92 25 L-52 5 Q-35 14 -10 14 L-16 30 Q0 26 15 12 Q32 9 43 5 L46 19 Q48 23 56 23 L58 18 L55 4 L57 0 L55 -4 L58 -18 L56 -23 Q48 -23 46 -19 L43 -5 Q32 -9 15 -12 Q0 -26 -16 -30 L-10 -14 Q-35 -14 -52 -5Z" fill="#789a9a" stroke="#486d70" stroke-width="2" stroke-linejoin="round"/><path d="M-45 0 Q-12 5 32 0" fill="none" stroke="#a7bdb6" stroke-width="2" opacity=".65"/><circle cx="52" cy="-19" r="2" fill="#263f43"/><circle cx="52" cy="19" r="2" fill="#263f43"/></g>
 <g id="lobster"><ellipse rx="50" ry="27" fill="transparent"/><g id="lobsterLegs" fill="none" stroke="#a9543e" stroke-width="2" stroke-linecap="round"><path d="M-13 6l-8 12m16 -10l-4 13m12 -13l4 13m5 -13l9 11"/></g><path d="M-24 0 Q-35 -8 -40 -3 L-46 -12 L-48 1 L-42 11 Q-32 13 -24 5Z" fill="#b95f48" stroke="#994a39" stroke-width="2"/><path d="M14 5 Q25 15 32 13 M17 2 Q29 8 37 5" fill="none" stroke="#a9543e" stroke-width="3"/><path d="M30 13 Q34 7 39 9 L36 13 L42 13 Q40 19 34 18Z M35 4 Q40 -2 45 0 L42 4 L48 4 Q46 10 40 9Z" fill="#ca7455" stroke="#994a39" stroke-width="1.5"/><ellipse rx="25" ry="12" fill="#ca7455" stroke="#994a39" stroke-width="2"/><path d="M-15 -9Q-11 0 -15 9 M-6 -11Q-2 0 -6 11 M3 -11Q7 0 3 11" fill="none" stroke="#e2a080" stroke-width="1.5"/><path d="M18 -7 Q31 -19 40 -20 M18 -4 Q33 -11 46 -10" fill="none" stroke="#a9543e" stroke-width="1.5"/><circle cx="17" cy="-5" r="2" fill="#3c3832"/></g>
 <g id="snail"><ellipse rx="29" ry="20" fill="transparent"/><g id="snailBody"><path d="M-20 4 Q-17 -3 4 -2 Q14 -7 17 -15 Q20 -19 22 -14 L22 1 Q29 7 24 9 L-20 9Z" fill="#bba476" stroke="#8d7656" stroke-width="2"/><path d="M17 -13l-2 -6 M21 -13l3 -6" stroke="#8d7656" stroke-width="2" stroke-linecap="round"/></g><path d="M-19 7 Q-29 -5 -19 -17 Q-8 -26 3 -17 Q12 -9 7 6Z" fill="#d58b66" stroke="#a56955" stroke-width="2"/><path d="M2 1 Q-8 7 -16 -1 Q-21 -8 -14 -13 Q-7 -17 -3 -10 Q0 -6 -5 -3 Q-10 -2 -10 -7" fill="none" stroke="#ffdab1" stroke-width="3"/></g>
 <g id="seaLeaf"><ellipse rx="27" ry="18" fill="transparent"/><path d="M-22 9Q-15 -17 1 -9Q12 -17 24 -12Q17 9 3 8Q-7 15 -22 9Z" fill="#80ac58" stroke="#577f4c" stroke-width="2"/><path d="M-24 12Q-8 4 17 -9" fill="none" stroke="#cada85" stroke-width="2"/></g>
@@ -17,11 +17,16 @@ let leafPhase=.25, leafSpin=0, babySide=0, crossing=-1, baby;
 let drawing=false, waypoints=[];
 let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailTrailPoint=null,snailRetraction=0;
 let snailMeetingUntil=0,snailWasNear=false;
-let lobsterX=.55,lobsterY=.91,lobsterDirection=1,lobsterAlarm=0,lobsterShelter=null,lobsterHiddenUntil=0,lobsterEmerging=false;
+let lobsterX=.55,lobsterY=.91,lobsterDirection=1,lobsterAlarm=0,lobsterShelter=null,lobsterHiddenUntil=0,lobsterEmerging=false,lastLobsterShelter=null;
 let sharkX=-1,sharkDirection=1,sharkActive=false,nextShark=45+Math.random()*30;
-function startLobsterShelter(){
- const options=hideouts.filter((_,i)=>!openStones.has(i));
- lobsterShelter=(options.length?options:hideouts).reduce((best,p)=>Math.hypot((p[0]-lobsterX)*w,(p[1]-lobsterY)*h)<Math.hypot((best[0]-lobsterX)*w,(best[1]-lobsterY)*h)?p:best);
+function startLobsterShelter(touchX){
+ lobsterHiddenUntil=0;lobsterEmerging=false;lobsterAlarm=1;
+ if(Math.random()<.6){lobsterShelter=null;lobsterDirection=touchX<lobsterX*w?1:-1;return}
+ let options=hideouts.filter((p,i)=>!openStones.has(i) && p!==lastLobsterShelter);
+ if(!options.length)options=hideouts.filter((_,i)=>!openStones.has(i));
+ if(!options.length){lobsterShelter=null;lobsterDirection=touchX<lobsterX*w?1:-1;return}
+ options.sort((a,b)=>Math.hypot((a[0]-lobsterX)*w,(a[1]-lobsterY)*h)-Math.hypot((b[0]-lobsterX)*w,(b[1]-lobsterY)*h));
+ lobsterShelter=options[Math.floor(Math.random()*Math.min(3,options.length))];lastLobsterShelter=lobsterShelter;
  lobsterDirection=lobsterShelter[0]<lobsterX?-1:1;lobsterAlarm=1;lobsterHiddenUntil=0;lobsterEmerging=false;
 }
 function updateSeaVisitors(dt){
@@ -32,19 +37,20 @@ function updateSeaVisitors(dt){
    else if(time>=lobsterHiddenUntil)lobsterEmerging=true;
  }else if(lobsterEmerging){
    lobsterY=Math.min(.91,lobsterY+12*size*dt/h);
-   if(lobsterY>=.91){lobsterShelter=null;lobsterEmerging=false;lobsterAlarm=0}
+   if(lobsterY>=.91){lobsterShelter=null;lobsterEmerging=false;lobsterHiddenUntil=0;lobsterAlarm=0}
  }else{
    lobsterAlarm=Math.max(0,lobsterAlarm-dt*.65);
    lobsterX+=lobsterDirection*(5+lobsterAlarm*45)*size*dt/w;
+   if(lobsterY<.91)lobsterY=Math.min(.91,lobsterY+20*size*dt/h);
  }
  if(lobsterX>.91){lobsterX=.91;lobsterDirection=-1}else if(lobsterX<.09){lobsterX=.09;lobsterDirection=1}
- el('lobster').setAttribute('transform','translate('+(lobsterX*w)+' '+(h*lobsterY)+') scale('+(lobsterDirection*size)+' '+size+')');
+ el('lobster').setAttribute('transform','translate('+(lobsterX*w)+' '+(h*lobsterY)+') scale('+(lobsterDirection*size*.7)+' '+(size*.7)+')');
  el('lobster').setAttribute('visibility',lobsterHiddenUntil && !lobsterEmerging?'hidden':'visible');
  el('lobsterLegs').setAttribute('transform','skewX('+(Math.sin(time*(3+lobsterAlarm*8))*8)+')');
  if(!sharkActive && time>=nextShark){sharkActive=true;sharkDirection=Math.random()<.5?1:-1;sharkX=sharkDirection===1?-.2:1.2;el('hammerhead').setAttribute('visibility','visible')}
  if(sharkActive){
    sharkX+=sharkDirection*35*size*dt/w;
-   el('hammerhead').setAttribute('transform','translate('+(sharkX*w)+' '+(h*.23)+') scale('+(sharkDirection*size*.9)+' '+(size*.9)+')');
+   el('hammerhead').setAttribute('transform','translate('+(sharkX*w)+' '+(h*.23)+') scale('+(sharkDirection*size*1.15)+' '+(size*1.15)+')');
    if(sharkX>1.25 || sharkX<-.25){sharkActive=false;nextShark=time+75+Math.random()*60;el('hammerhead').setAttribute('visibility','hidden')}
  }
 }

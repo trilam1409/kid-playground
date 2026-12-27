@@ -123,7 +123,7 @@ function animateTidePool(dt){
    }
    roam.x=px*w;roam.y=py*h+step;
    if((roam.active || journey) && Number.isFinite(roam.trailX) && Math.hypot(roam.x-roam.trailX,roam.y-roam.trailY)>6*size && sand.isPointInFill(new DOMPoint(roam.x,roam.y))){
-     const mark=add(el('ripples'),'path',{d:'M-5 -3 l-2 -2 M-5 3 l-2 2 M5 -3 l2 -2 M5 3 l2 2',fill:'none',stroke:'#ad895d','stroke-width':1.3,'stroke-linecap':'round','pointer-events':'none'});
+     const mark=add(el('crabTracks'),'path',{d:'M-5 -3 l-2 -2 M-5 3 l-2 2 M5 -3 l2 -2 M5 3 l2 2',fill:'none',stroke:'#ad895d','stroke-width':1.3,'stroke-linecap':'round','pointer-events':'none'});
      ripples.push({n:mark,x:roam.x,y:roam.y,start:time,duration:12,scale:1,opacity:.6});
      roam.trailX=roam.x;roam.trailY=roam.y;
    }else if(!Number.isFinite(roam.trailX) || (!roam.active && !journey)){roam.trailX=roam.x;roam.trailY=roam.y}

@@ -16,7 +16,7 @@ export const scene = `<!doctype html><meta name="viewport" content="width=device
  <clipPath id="sandClip"><path id="sandOutline"/></clipPath>
  <pattern id="grain" width="83" height="57" patternUnits="userSpaceOnUse"><g fill="#c6985f" opacity=".42"><ellipse cx="12" cy="16" rx="2" ry="1"/><circle cx="18" cy="13" r="1"/><ellipse cx="60" cy="42" rx="3" ry="1.2"/></g><path d="M28 33q7 -4 15 -2" fill="none" stroke="#fff4cc" stroke-width="2"/></pattern>
 </defs>
-<rect width="100%" height="100%" fill="url(#water)"/><g id="scenery"></g>${discoveryArt}${tideArt}<g id="ripples" pointer-events="none"></g>
+<rect width="100%" height="100%" fill="url(#water)"/><g id="scenery"></g><g id="crabTracks" pointer-events="none"></g>${discoveryArt}${tideArt}<g id="ripples" pointer-events="none"></g>
 <g id="star"><circle r="105" fill="transparent"/><g id="tipShadows" pointer-events="none"></g><g id="arms"></g><circle id="center" r="25" fill="#ffa14c"/><g id="freckles" pointer-events="none"></g></g>
 <g id="fish"><g id="tail"><path d="M-13 -2 Q-41 -27 -36 -4 Q-40 22 -14 5Z" fill="#ffc445" stroke="#bb721e" stroke-width="2"/></g><path d="M-24 0 Q-15 -24 6 -19 Q23 -17 30 0 Q14 22 -7 18 Q-19 14 -24 0Z" fill="#ffac32" stroke="#c87a24" stroke-width="2"/><path d="M-7 0q-13 -8 -12 3q4 9 12 -3" fill="#ed8026"/><circle cx="17" cy="-4" r="3.4" fill="#39423a"/></g>
 <g id="clownfish"><path id="clownTail" d="M-18 0L-36 -14Q-42 0 -36 14Z" fill="#ed7829" stroke="#a65125" stroke-width="2"/><path d="M-24 0Q-18 -21 4 -19Q23 -18 30 0Q20 19 2 19Q-18 20 -24 0Z" fill="#ff8a30" stroke="#a65125" stroke-width="2"/><path d="M-14 -17Q-8 0 -14 17M3 -18Q9 0 3 18" fill="none" stroke="#fff8e9" stroke-width="6"/><circle cx="19" cy="-4" r="3" fill="#273c3a"/></g>
@@ -171,9 +171,10 @@ function bubble(split=false,bx=ventX,by=ventY-3*size){
  bubbles.push(b);
 }
 function remove(b){b.n.remove();bubbles.splice(bubbles.indexOf(b),1)}
-let pointer=null;
+let pointer=null, wanderTarget=null, wanderUntil=0, nextWander=10;
 sea.onpointerdown=e=>{
  lastInteraction=time;
+ wanderTarget=null;nextWander=time+10+Math.random()*8;
  if(!e.isPrimary && !e.target.closest('[data-arm]'))return;
  const starHit=e.target.closest('#star');
  if(starHit){
@@ -182,7 +183,7 @@ sea.onpointerdown=e=>{
    if(e.isPrimary){clearTrail();target=null;drawing=true;pointer=e.pointerId;sea.setPointerCapture(pointer)}
    return;
  }
- if(e.target.closest('#lobster')){startLobsterShelter();return}
+ if(e.target.closest('#lobster')){startLobsterShelter(e.clientX);return}
  if(e.isPrimary){
    const fishNear=Math.hypot(e.clientX-fishX*w,e.clientY-fishY*h)<70*size;
    if(fishNear && !e.target.closest('#fish')){direction=e.clientX<fishX*w?1:-1;alarm=1}
@@ -225,8 +226,19 @@ function frame(now){
  const dt=Math.min(.04,(now-last)/1000);last=now;time+=dt;
  const r=86*size*.8,minY=Math.min(h-r,h*.51+r);
  animateTidePool(dt);updateSeaVisitors(dt);drift(dt);followTrail();
- let dx=target?clamp(target[0],r,w-r)-x:0,dy=target?clamp(target[1],minY,h-r)-y:0;
- const distance=Math.hypot(dx,dy),gain=Math.min(2.2,135*size/(distance||1)),ease=1-Math.exp(-dt*5);
+ const busy=pointer!==null || drawing || waypoints.length>0 || target!==null || weedTouch || tideTouch;
+ if(busy)wanderTarget=null;
+ if(wanderTarget && (time>=wanderUntil || Math.hypot(wanderTarget[0]-x,wanderTarget[1]-y)<5*size)){
+   wanderTarget=null;nextWander=time+12+Math.random()*12;
+ }
+ if(!busy && !wanderTarget && time>=nextWander && time-lastInteraction>=10){
+   const angle=Math.random()*tau,dist=(35+Math.random()*45)*size;
+   wanderTarget=[clamp(x+Math.cos(angle)*dist,r,w-r),clamp(y+Math.sin(angle)*dist,minY,h-r)];
+   wanderUntil=time+4+Math.random()*2;
+ }
+ const destination=target||wanderTarget;
+ let dx=destination?clamp(destination[0],r,w-r)-x:0,dy=destination?clamp(destination[1],minY,h-r)-y:0;
+ const distance=Math.hypot(dx,dy),gain=Math.min(target?2.2:.9,(target?135:24)*size/(distance||1)),ease=1-Math.exp(-dt*5);
  vx+=(dx*gain-vx)*ease;vy+=(dy*gain-vy)*ease;
  x=clamp(x+vx*dt,r,w-r);y=clamp(y+vy*dt,minY,h-r);
  const speed=Math.hypot(vx,vy),angleTarget=speed>2*size?clamp(vx/(speed||1)*12,-12,12):0;
@@ -237,7 +249,7 @@ function frame(now){
    const mark=add(el('ripples'),'path',{d:'M-9 0 Q-3 3 2 1 M4 1 Q7 1 9 -1',fill:'none',stroke:'#b98d5e','stroke-width':1.3});
    ripples.push({n:mark,x:x-vx*.14,y:y-vy*.14,start:time,duration:4,scale:1});lastStarMark=time;
  }
- const resting=time-lastInteraction>8 && pointer===null && !weedTouch && !tideTouch && !target && !drawing && Math.hypot(vx,vy)<2*size;
+ const resting=time-lastInteraction>8 && pointer===null && !weedTouch && !tideTouch && !target && !wanderTarget && !drawing && Math.hypot(vx,vy)<2*size;
  restAmount+=(Number(resting)-restAmount)*(1-Math.exp(-dt*1.5));
  arms.forEach((a,i)=>{
  a.lift=Math.max(0,a.lift-dt*1.65);
