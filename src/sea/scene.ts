@@ -182,6 +182,7 @@ sea.onpointerdown=e=>{
    if(e.isPrimary){clearTrail();target=null;drawing=true;pointer=e.pointerId;sea.setPointerCapture(pointer)}
    return;
  }
+ if(e.target.closest('#lobster')){startLobsterShelter();return}
  if(e.isPrimary){
    const fishNear=Math.hypot(e.clientX-fishX*w,e.clientY-fishY*h)<70*size;
    if(fishNear && !e.target.closest('#fish')){direction=e.clientX<fishX*w?1:-1;alarm=1}
@@ -223,7 +224,7 @@ let last=0,nextBubble=0,burstLeft=0;
 function frame(now){
  const dt=Math.min(.04,(now-last)/1000);last=now;time+=dt;
  const r=86*size*.8,minY=Math.min(h-r,h*.51+r);
- animateTidePool(dt);drift(dt);followTrail();
+ animateTidePool(dt);updateSeaVisitors(dt);drift(dt);followTrail();
  let dx=target?clamp(target[0],r,w-r)-x:0,dy=target?clamp(target[1],minY,h-r)-y:0;
  const distance=Math.hypot(dx,dy),gain=Math.min(2.2,135*size/(distance||1)),ease=1-Math.exp(-dt*5);
  vx+=(dx*gain-vx)*ease;vy+=(dy*gain-vy)*ease;
@@ -250,6 +251,7 @@ function frame(now){
  a.dots.setAttribute('transform',armTransform);
  });
  alarm=Math.max(0,alarm-dt*.78);
+ if(sharkActive && Math.hypot((fishX-sharkX)*w,(fishY-.23)*h)<180*size){direction=fishX<sharkX?-1:1;escapeAngle=fishY<.23?-1:1;alarm=1}
  if(fishX<-.10)direction=1;
  if(fishX>1.10)direction=-1;
  const cruiseY=clamp((.27-fishY)*5+Math.sin(time*.65)*.35,-.8,.8);
@@ -260,6 +262,7 @@ function frame(now){
  el('fish').setAttribute('transform','translate('+fishX*w+' '+fishY*h+') scale('+(direction*size)+' '+size+') rotate('+tilt*direction+')');
  extraFish.forEach((f,i)=>{
    f.alarm=Math.max(0,(f.alarm||0)-dt*.78);
+   if(sharkActive && Math.hypot((f.x-sharkX)*w,(f.y-.23)*h)<180*size){f.dir=f.x<sharkX?-1:1;f.alarm=1}
    const pause=.72+.28*Math.sin(time*.55+i);
    f.x+=f.dir*(f.speed*pause+f.alarm*70)*size*dt/w;
    if(f.x>1.1)f.dir=-1;
