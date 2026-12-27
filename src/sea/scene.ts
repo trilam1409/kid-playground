@@ -21,7 +21,7 @@ export const scene = `<!doctype html><meta name="viewport" content="width=device
 <g id="fish"><g id="tail"><path d="M-13 -2 Q-41 -27 -36 -4 Q-40 22 -14 5Z" fill="#ffc445" stroke="#bb721e" stroke-width="2"/></g><path d="M-24 0 Q-15 -24 6 -19 Q23 -17 30 0 Q14 22 -7 18 Q-19 14 -24 0Z" fill="#ffac32" stroke="#c87a24" stroke-width="2"/><path d="M-7 0q-13 -8 -12 3q4 9 12 -3" fill="#ed8026"/><circle cx="17" cy="-4" r="3.4" fill="#39423a"/></g>
 <g id="clownfish"><path id="clownTail" d="M-18 0L-36 -14Q-42 0 -36 14Z" fill="#ed7829" stroke="#a65125" stroke-width="2"/><path d="M-24 0Q-18 -21 4 -19Q23 -18 30 0Q20 19 2 19Q-18 20 -24 0Z" fill="#ff8a30" stroke="#a65125" stroke-width="2"/><path d="M-14 -17Q-8 0 -14 17M3 -18Q9 0 3 18" fill="none" stroke="#fff8e9" stroke-width="6"/><circle cx="19" cy="-4" r="3" fill="#273c3a"/></g>
 <g id="bluefish"><path id="blueTail" d="M-18 0L-37 -14L-37 14Z" fill="#ffd645" stroke="#245a8d" stroke-width="2"/><path d="M-25 0Q-17 -21 3 -19Q24 -17 30 0Q23 18 3 19Q-18 20 -25 0Z" fill="#258ed4" stroke="#245a8d" stroke-width="2"/><path d="M-18 -10Q-3 -19 12 -11Q-3 -8 0 5Q-13 7 -18 -10Z" fill="#174b89"/><circle cx="19" cy="-4" r="3" fill="#273c3a"/></g>
-<g id="shell"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#bc6268" stroke="#9c5760" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#a95560" stroke-width="3" pointer-events="none"/><circle id="pearl" cx="0" cy="18" r="11" fill="#fff6df" stroke="#dfc4b8" stroke-width="2"/><circle cx="-4" cy="14" r="3" fill="white" pointer-events="none"/><g id="lid"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#ffaba8" stroke="#b66570" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#f08892" stroke-width="3"/></g></g>
+<g id="shell"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#bc6268" stroke="#9c5760" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#a95560" stroke-width="3" pointer-events="none"/><circle id="pearl" cx="0" cy="18" r="11" fill="#fff6df" stroke="#dfc4b8" stroke-width="2"/><circle cx="-4" cy="14" r="3" fill="white" pointer-events="none"/><g id="lid"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#ffaba8" stroke="#b66570" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#f08892" stroke-width="3"/><g id="lidInside" visibility="hidden" pointer-events="none"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#bc6268" stroke="#9c5760" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#a95560" stroke-width="3"/></g></g></g>
 <g id="foam"></g></svg><script>
 const el=id=>document.getElementById(id), sea=el('sea'), tau=Math.PI*2;
 function add(parent,tag,attrs){
@@ -71,15 +71,15 @@ sea.addEventListener('pointerdown',()=>{lastInteraction=time},true);
 sea.addEventListener('touchend',unlockAudio,true);
 async function playCue(name,px){
  if(!audioCtx)return;
- const natural=name==='sand'||name==='stone'||name==='star';
- const now=performance.now(), cooldown={sand:900,stone:1200,star:2400};
+ const natural=name==='sand'||name==='star';
+ const now=performance.now(), cooldown={sand:900,star:2400};
  if(natural && (activeCues.has(name)||now-(lastCue[name]||-Infinity)<cooldown[name]||activeCues.size>=2))return;
  if(natural){lastCue[name]=now;activeCues.add(name)}
  try{
    await audioCtx.resume();
    const source=audioCtx.createBufferSource(), pan=audioCtx.createStereoPanner(), gain=audioCtx.createGain();
    source.buffer=await decoded[name];if(!source.buffer){activeCues.delete(name);return}
-   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=({sand:.18,stone:.40,star:.14,shell:1.2,bubble:.3,fish:.45,snail:.45,anemone:.45})[name]??.45;
+   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=({sand:.18,stone:.40,star:.14,shell:1.2,bubble:.3,fish:.22,snail:.22,anemone:.22,weed:.25,leaf:.25})[name]??.45;
    source.connect(pan).connect(gain).connect(audioCtx.destination);
    source.onended=()=>{activeCues.delete(name);source.disconnect();pan.disconnect();gain.disconnect()};source.start();
  }catch{activeCues.delete(name)}
@@ -193,10 +193,10 @@ sea.onpointerdown=e=>{
    return;
  }
  const hit=e.target.closest('[data-arm],#fish,#clownfish,#bluefish,#shell,#snail,#center,[data-weed],[data-baby],#seaLeaf');
- if(hit?.id==='seaLeaf'){leafSpin=1;return}
+ if(hit?.id==='seaLeaf'){leafSpin=1;playCue('leaf',e.clientX);return}
  if(hit?.id==='snail'){if(time>=snailHideUntil)playCue('snail',e.clientX);snailHideUntil=time+3;return}
  if(hit?.hasAttribute('data-weed')||hit?.hasAttribute('data-baby')){
-   if(hit.hasAttribute('data-weed')){weedOpen[+hit.dataset.weed]=1;weedTouch={id:e.pointerId,side:+hit.dataset.weed,x:e.clientX};sea.setPointerCapture(e.pointerId)}
+   if(hit.hasAttribute('data-weed')){playCue('weed',e.clientX);weedOpen[+hit.dataset.weed]=1;weedTouch={id:e.pointerId,side:+hit.dataset.weed,x:e.clientX};sea.setPointerCapture(e.pointerId)}
    if(crossing<0 && (hit.hasAttribute('data-baby') || +hit.dataset.weed===babySide))crossing=0;
    return;
  }
@@ -279,6 +279,7 @@ function frame(now){
  const shellTarget=time<shellHoldUntil?1:0;
  shellOpen+=(shellTarget-shellOpen)*(1-Math.exp(-dt*(shellTarget?1.1:7)));
  el('lid').setAttribute('transform','scale(1 '+(1-2*shellOpen)+')');
+ el('lidInside').setAttribute('visibility',shellOpen>.5?'visible':'hidden');
  const pearlPulse=Math.max(0,1-(time-pearlTouched)/.9),pearlScale=1+pearlPulse*.15*Math.sin((time-pearlTouched)*12);
  el('pearl').setAttribute('transform','translate(0 18) scale('+pearlScale+') translate(0 -18)');
  el('pearl').setAttribute('stroke',pearlPulse>0?'#fffbea':'#dfc4b8');
