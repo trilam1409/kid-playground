@@ -37,7 +37,7 @@ function flowInfluence(px,py){return Math.max(0,1-Math.hypot(px-flowX,py-flowY)/
 const crabRoam=crabs.map((_,i)=>({next:8+i*7+Math.random()*6,start:0,active:false,returning:false,offset:0,sign:i?1:-1,near:false,pauseUntil:0}));
 function layoutTidePool(){
  hideouts.forEach(([px,py],i)=>pose(stones[i].root,w*px,h*py,size));
- pose(el('anemone'),w*.70,h*.91,size);
+ pose(el('anemone'),w*.23,h*.75,size);
  tideTouch=null;
 }
 function startTideTouch(e){
