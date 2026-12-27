@@ -18,7 +18,7 @@ let drawing=false, waypoints=[];
 let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailTrailPoint=null,snailRetraction=0;
 let snailMeetingUntil=0,snailWasNear=false;
 let lobsterX=.55,lobsterY=.91,lobsterDirection=1,lobsterAlarm=0,lobsterShelter=null,lobsterHiddenUntil=0,lobsterEmerging=false,lastLobsterShelter=null;
-let sharkX=-1,sharkDirection=1,sharkActive=false,nextShark=45+Math.random()*30;
+let sharkX=-1,sharkDirection=1,sharkActive=false,nextShark=20+Math.random()*15;
 function startLobsterShelter(touchX){
  lobsterHiddenUntil=0;lobsterEmerging=false;lobsterAlarm=1;
  if(Math.random()<.6){lobsterShelter=null;lobsterDirection=touchX<lobsterX*w?1:-1;return}
@@ -36,7 +36,7 @@ function updateSeaVisitors(dt){
    else if(!lobsterHiddenUntil)lobsterHiddenUntil=time+3;
    else if(time>=lobsterHiddenUntil)lobsterEmerging=true;
  }else if(lobsterEmerging){
-   lobsterY=Math.min(.91,lobsterY+12*size*dt/h);
+   lobsterY=Math.min(.91,lobsterY+38*size*dt/h);
    if(lobsterY>=.91){lobsterShelter=null;lobsterEmerging=false;lobsterHiddenUntil=0;lobsterAlarm=0}
  }else{
    lobsterAlarm=Math.max(0,lobsterAlarm-dt*.65);
@@ -51,7 +51,7 @@ function updateSeaVisitors(dt){
  if(sharkActive){
    sharkX+=sharkDirection*35*size*dt/w;
    el('hammerhead').setAttribute('transform','translate('+(sharkX*w)+' '+(h*.23)+') scale('+(sharkDirection*size*1.15)+' '+(size*1.15)+')');
-   if(sharkX>1.25 || sharkX<-.25){sharkActive=false;nextShark=time+75+Math.random()*60;el('hammerhead').setAttribute('visibility','hidden')}
+   if(sharkX>1.25 || sharkX<-.25){sharkActive=false;nextShark=time+35+Math.random()*25;el('hammerhead').setAttribute('visibility','hidden')}
  }
 }
 function setupDiscoveries(bg){

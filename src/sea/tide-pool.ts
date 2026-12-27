@@ -63,7 +63,9 @@ function moveTideTouch(e){
    if(!openStones.has(tideTouch.stone) && dy < -9*size && Math.abs(dy)>Math.abs(dx)*.6){
      const stoneIndex=tideTouch.stone;
      const index=crabHomes.findIndex((home,i)=>home===stoneIndex && !crabJourneys.has(i));
-     openStones.set(stoneIndex,{start:time,span:index>=0?3.3:1.05});
+     const lobsterInside=lobsterShelter===hideouts[stoneIndex] && lobsterHiddenUntil && !lobsterEmerging;
+     openStones.set(stoneIndex,{start:time,span:index>=0 || lobsterInside?3.3:1.05});
+     if(lobsterInside)lobsterEmerging=true;
      playCue('stone',e.clientX);tideTouch=null;
      if(index>=0){
        crabRoam[index].active=false;
@@ -122,9 +124,9 @@ function animateTidePool(dt){
      step=Math.sin(Math.PI*t)*30*size;
    }
    roam.x=px*w;roam.y=py*h+step;
-   if((roam.active || journey) && Number.isFinite(roam.trailX) && Math.hypot(roam.x-roam.trailX,roam.y-roam.trailY)>6*size && sand.isPointInFill(new DOMPoint(roam.x,roam.y))){
+   if((roam.active || journey) && Number.isFinite(roam.trailX) && Math.hypot(roam.x-roam.trailX,roam.y-roam.trailY)>18*size && sand.isPointInFill(new DOMPoint(roam.x,roam.y))){
      const mark=add(el('crabTracks'),'path',{d:'M-5 -3 l-2 -2 M-5 3 l-2 2 M5 -3 l2 -2 M5 3 l2 2',fill:'none',stroke:'#ad895d','stroke-width':1.3,'stroke-linecap':'round','pointer-events':'none'});
-     ripples.push({n:mark,x:roam.x,y:roam.y,start:time,duration:12,scale:1,opacity:.6});
+     ripples.push({n:mark,x:roam.x,y:roam.y,start:time,duration:7,scale:1,opacity:.4});
      roam.trailX=roam.x;roam.trailY=roam.y;
    }else if(!Number.isFinite(roam.trailX) || (!roam.active && !journey)){roam.trailX=roam.x;roam.trailY=roam.y}
    pose(crab,roam.x,roam.y,size);

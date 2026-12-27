@@ -66,7 +66,7 @@ export default function SeaStar() {
 }
 const styles = StyleSheet.create({
   back: {position:'absolute', width:56, height:56, borderRadius:28, alignItems:'center', justifyContent:'center', backgroundColor:'#fff3cd', borderWidth:2, borderColor:'#21746b'},
-  reveal: {position:'absolute', width:56, height:56, borderRadius:28, alignItems:'center', justifyContent:'center', backgroundColor:'#fff3cddd', borderWidth:2, borderColor:'#21746b'},
+  reveal: {position:'absolute', width:56, height:56, borderRadius:28, alignItems:'center', justifyContent:'center', backgroundColor:'#fff3cddd', borderWidth:2, borderColor:'#21746b', opacity:.3},
   progress: {position:'absolute', width:48, height:48, borderRadius:24, backgroundColor:'#75ddd6'},
   revealArrow: {fontSize:24, color:'#145e59', lineHeight:26},
   revealLabel: {fontSize:10, fontWeight:'bold', color:'#145e59', lineHeight:12},
