@@ -68,8 +68,11 @@ function drift(dt){
  if(!hidden && time>=snailMeetingUntil && time>=snailTrailAt){
    const point=[w*snailX,h*.83+9*size];
    if(snailTrailPoint && Math.abs(point[0]-snailTrailPoint[0])>.1*size){
-     const mark=add(el('ripples'),'path',{d:'M0 0 L'+((point[0]-snailTrailPoint[0])/size)+' 0',fill:'none',stroke:'#ad916d','stroke-width':1.2,'stroke-linecap':'round','pointer-events':'none'});
-     ripples.push({n:mark,x:snailTrailPoint[0],y:point[1],start:time,duration:10,scale:1,opacity:.4});
+     const length=(point[0]-snailTrailPoint[0])/size;
+     const mark=add(el('ripples'),'g',{'pointer-events':'none','stroke-linecap':'round'});
+     add(mark,'path',{d:'M0 0 L'+length+' 0',fill:'none',stroke:'#a78357','stroke-width':3});
+     add(mark,'path',{d:'M0 -1 L'+length+' -1',fill:'none',stroke:'#fbe4b2','stroke-width':.8});
+     ripples.push({n:mark,x:snailTrailPoint[0],y:point[1],start:time,duration:18,scale:1,opacity:.55});
    }
    snailTrailPoint=point;snailTrailAt=time+.6;
  }else if(hidden || time<snailMeetingUntil)snailTrailPoint=null;

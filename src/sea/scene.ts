@@ -61,7 +61,7 @@ function unlockAudio(){
    decoded.underwater.then(buffer=>{
      if(!buffer)return;
      const source=audioCtx.createBufferSource(), gain=audioCtx.createGain();
-     source.buffer=buffer;source.loop=true;gain.gain.value=.20;
+     source.buffer=buffer;source.loop=true;gain.gain.value=.30;
      source.connect(gain).connect(audioCtx.destination);source.start();
    }).catch(()=>{});
  }
@@ -79,7 +79,7 @@ async function playCue(name,px){
    await audioCtx.resume();
    const source=audioCtx.createBufferSource(), pan=audioCtx.createStereoPanner(), gain=audioCtx.createGain();
    source.buffer=await decoded[name];if(!source.buffer){activeCues.delete(name);return}
-   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=(({sand:.18,stone:.40,star:.14,shell:1.2,bubble:.3,fish:.22,snail:.22,anemone:.22,weed:.25,leaf:.25})[name]??.45)*(name==='stone'?1.3:.7);
+   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=(({sand:.18,stone:.40,star:.14,shell:1.2,bubble:.3,fish:.22,snail:.22,anemone:.22,weed:.25,leaf:.25})[name]??.45)*(name==='stone'?1.95:.7);
    source.connect(pan).connect(gain).connect(audioCtx.destination);
    source.onended=()=>{activeCues.delete(name);source.disconnect();pan.disconnect();gain.disconnect()};source.start();
  }catch{activeCues.delete(name)}
@@ -226,7 +226,7 @@ function frame(now){
  animateTidePool(dt);drift(dt);followTrail();
  let dx=target?clamp(target[0],r,w-r)-x:0,dy=target?clamp(target[1],minY,h-r)-y:0;
  const distance=Math.hypot(dx,dy),gain=Math.min(2.2,135*size/(distance||1)),ease=1-Math.exp(-dt*5);
- if(time<meetingUntil){vx=0;vy=0}else{vx+=(dx*gain-vx)*ease;vy+=(dy*gain-vy)*ease}
+ vx+=(dx*gain-vx)*ease;vy+=(dy*gain-vy)*ease;
  x=clamp(x+vx*dt,r,w-r);y=clamp(y+vy*dt,minY,h-r);
  const speed=Math.hypot(vx,vy),angleTarget=speed>2*size?clamp(vx/(speed||1)*12,-12,12):0;
  starAngle+=(angleTarget-starAngle)*(1-Math.exp(-dt*3));
