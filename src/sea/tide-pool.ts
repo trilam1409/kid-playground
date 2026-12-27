@@ -48,7 +48,7 @@ function startTideTouch(e){
    const index=hideouts.findIndex(([px,py])=>Math.abs(e.clientX-w*px)<56*size && e.clientY>h*py-32*size && e.clientY<h*py+65*size);
    if(index>=0)stone=stones[index].root;
  }
- if(e.target.closest('#anemone')){withdrawAt=time;return true}
+ if(e.target.closest('#anemone')){playCue('anemone',e.clientX);withdrawAt=time;return true}
  if(!stone && (e.target.closest('#star,#fish,#clownfish,#bluefish,#shell,#seaLeaf,[data-baby],[data-weed],#foam') ||
      sand.isPointInFill(new DOMPoint(e.clientX,e.clientY))))return false;
  if(!stone)disturbSchool(e.clientX,e.clientY);

@@ -2,6 +2,7 @@ import { tideArt, tideLogic } from './tide-pool';
 import { discoveryArt, discoveryLogic } from './discoveries';
 import cues from './cues.json';
 import naturalCues from './natural-cues.json';
+import interactionCues from './interaction-cues.json';
 
 // Draw in viewport units so that touch coordinates and the visible shapes share one space.
 export const scene = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -20,7 +21,7 @@ export const scene = `<!doctype html><meta name="viewport" content="width=device
 <g id="fish"><g id="tail"><path d="M-13 -2 Q-41 -27 -36 -4 Q-40 22 -14 5Z" fill="#ffc445" stroke="#bb721e" stroke-width="2"/></g><path d="M-24 0 Q-15 -24 6 -19 Q23 -17 30 0 Q14 22 -7 18 Q-19 14 -24 0Z" fill="#ffac32" stroke="#c87a24" stroke-width="2"/><path d="M-7 0q-13 -8 -12 3q4 9 12 -3" fill="#ed8026"/><circle cx="17" cy="-4" r="3.4" fill="#39423a"/></g>
 <g id="clownfish"><path id="clownTail" d="M-18 0L-36 -14Q-42 0 -36 14Z" fill="#ed7829" stroke="#a65125" stroke-width="2"/><path d="M-24 0Q-18 -21 4 -19Q23 -18 30 0Q20 19 2 19Q-18 20 -24 0Z" fill="#ff8a30" stroke="#a65125" stroke-width="2"/><path d="M-14 -17Q-8 0 -14 17M3 -18Q9 0 3 18" fill="none" stroke="#fff8e9" stroke-width="6"/><circle cx="19" cy="-4" r="3" fill="#273c3a"/></g>
 <g id="bluefish"><path id="blueTail" d="M-18 0L-37 -14L-37 14Z" fill="#ffd645" stroke="#245a8d" stroke-width="2"/><path d="M-25 0Q-17 -21 3 -19Q24 -17 30 0Q23 18 3 19Q-18 20 -25 0Z" fill="#258ed4" stroke="#245a8d" stroke-width="2"/><path d="M-18 -10Q-3 -19 12 -11Q-3 -8 0 5Q-13 7 -18 -10Z" fill="#174b89"/><circle cx="19" cy="-4" r="3" fill="#273c3a"/></g>
-<g id="shell"><path d="M-42 0 Q-42 26 -29 27 Q-24 44 -11 38 Q-1 50 10 38 Q26 43 31 29 Q49 23 42 0 Q0 7 -42 0Z" fill="#bc6268" stroke="#9c5760" stroke-width="3"/><circle id="pearl" cx="0" cy="18" r="11" fill="#fff6df" stroke="#dfc4b8" stroke-width="2"/><circle cx="-4" cy="14" r="3" fill="white" pointer-events="none"/><g id="lid"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#ffaba8" stroke="#b66570" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#f08892" stroke-width="3"/></g></g>
+<g id="shell"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#bc6268" stroke="#9c5760" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#a95560" stroke-width="3" pointer-events="none"/><circle id="pearl" cx="0" cy="18" r="11" fill="#fff6df" stroke="#dfc4b8" stroke-width="2"/><circle cx="-4" cy="14" r="3" fill="white" pointer-events="none"/><g id="lid"><path d="M0 0 Q-35 1 -43 23 Q-48 38 -32 39 Q-29 54 -14 49 Q-2 63 10 50 Q25 56 32 42 Q50 41 43 25 Q32 4 0 0Z" fill="#ffaba8" stroke="#b66570" stroke-width="3"/><path d="M0 1L-32 36 M0 1L-15 46 M0 1L1 50 M0 1L17 46 M0 1L32 37" fill="none" stroke="#f08892" stroke-width="3"/></g></g>
 <g id="foam"></g></svg><script>
 const el=id=>document.getElementById(id), sea=el('sea'), tau=Math.PI*2;
 function add(parent,tag,attrs){
@@ -41,7 +42,7 @@ const bands=[], arms=[], bubbles=[], weeds=[], ripples=[];
 let ventX,ventY,sand;
 ${discoveryLogic}
 ${tideLogic}
-const cueData=${JSON.stringify(cues)}, naturalCueData=${JSON.stringify(naturalCues)};
+const cueData=${JSON.stringify(cues)}, naturalCueData=${JSON.stringify(naturalCues)}, interactionCueData=${JSON.stringify(interactionCues)};
 let audioCtx, decoded={}, ambienceStarted=false;
 const lastCue={}, activeCues=new Set();
 function unlockAudio(){
@@ -49,7 +50,7 @@ function unlockAudio(){
  if(!AudioEngine)return;
  if(!audioCtx){
    audioCtx=new AudioEngine();
-   for(const [name,data] of Object.entries({...cueData,...naturalCueData})){
+   for(const [name,data] of Object.entries({...cueData,...naturalCueData,...interactionCueData})){
      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
      decoded[name]=audioCtx.decodeAudioData(bytes.buffer).catch(()=>null);
    }
@@ -60,7 +61,7 @@ function unlockAudio(){
    decoded.underwater.then(buffer=>{
      if(!buffer)return;
      const source=audioCtx.createBufferSource(), gain=audioCtx.createGain();
-     source.buffer=buffer;source.loop=true;gain.gain.value=.10;
+     source.buffer=buffer;source.loop=true;gain.gain.value=.20;
      source.connect(gain).connect(audioCtx.destination);source.start();
    }).catch(()=>{});
  }
@@ -78,7 +79,7 @@ async function playCue(name,px){
    await audioCtx.resume();
    const source=audioCtx.createBufferSource(), pan=audioCtx.createStereoPanner(), gain=audioCtx.createGain();
    source.buffer=await decoded[name];if(!source.buffer){activeCues.delete(name);return}
-   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=natural?({sand:.18,stone:.22,star:.14})[name]:name==='shell'?2.4:.6;
+   pan.pan.value=clamp(px/w*2-1,-1,1);gain.gain.value=({sand:.18,stone:.40,star:.14,shell:1.2,bubble:.3,fish:.45,snail:.45,anemone:.45})[name]??.45;
    source.connect(pan).connect(gain).connect(audioCtx.destination);
    source.onended=()=>{activeCues.delete(name);source.disconnect();pan.disconnect();gain.disconnect()};source.start();
  }catch{activeCues.delete(name)}
@@ -193,19 +194,20 @@ sea.onpointerdown=e=>{
  }
  const hit=e.target.closest('[data-arm],#fish,#clownfish,#bluefish,#shell,#snail,#center,[data-weed],[data-baby],#seaLeaf');
  if(hit?.id==='seaLeaf'){leafSpin=1;return}
- if(hit?.id==='snail'){snailHideUntil=time+3;return}
+ if(hit?.id==='snail'){if(time>=snailHideUntil)playCue('snail',e.clientX);snailHideUntil=time+3;return}
  if(hit?.hasAttribute('data-weed')||hit?.hasAttribute('data-baby')){
    if(hit.hasAttribute('data-weed')){weedOpen[+hit.dataset.weed]=1;weedTouch={id:e.pointerId,side:+hit.dataset.weed,x:e.clientX};sea.setPointerCapture(e.pointerId)}
    if(crossing<0 && (hit.hasAttribute('data-baby') || +hit.dataset.weed===babySide))crossing=0;
    return;
  }
  if(hit?.id==='fish'){
+   playCue('fish',e.clientX);
    const awayX=fishX*w-e.clientX, awayY=fishY*h-e.clientY;
    direction=awayX===0?direction:Math.sign(awayX);
    escapeAngle=Math.atan2(Math.abs(awayY)>3?awayY:12,direction*Math.max(10,Math.abs(awayX)));
    alarm=1;
  }
- else if(hit?.id==='clownfish'||hit?.id==='bluefish'){const f=extraFish.find(f=>f.id===hit.id);f.dir=e.clientX<f.x*w?1:-1;f.alarm=1}
+ else if(hit?.id==='clownfish'||hit?.id==='bluefish'){const f=extraFish.find(f=>f.id===hit.id);f.dir=e.clientX<f.x*w?1:-1;f.alarm=1;playCue('fish',e.clientX)}
  else if(hit?.id==='shell'){
    if(time>=shellHoldUntil){
      const colors=['#fff6df','#fff6df','#fff6df','#f9d9e8','#d8f2ed','#e5dcfa'];
@@ -223,7 +225,7 @@ function frame(now){
  const r=86*size*.8,minY=Math.min(h-r,h*.51+r);
  animateTidePool(dt);drift(dt);followTrail();
  let dx=target?clamp(target[0],r,w-r)-x:0,dy=target?clamp(target[1],minY,h-r)-y:0;
- const distance=Math.hypot(dx,dy),gain=Math.min(1.8,90*size/(distance||1)),ease=1-Math.exp(-dt*5);
+ const distance=Math.hypot(dx,dy),gain=Math.min(2.2,135*size/(distance||1)),ease=1-Math.exp(-dt*5);
  if(time<meetingUntil){vx=0;vy=0}else{vx+=(dx*gain-vx)*ease;vy+=(dy*gain-vy)*ease}
  x=clamp(x+vx*dt,r,w-r);y=clamp(y+vy*dt,minY,h-r);
  const speed=Math.hypot(vx,vy),angleTarget=speed>2*size?clamp(vx/(speed||1)*12,-12,12):0;
@@ -270,8 +272,8 @@ function frame(now){
  tailPhase+=dt*(7+alarm*12);
  el('tail').setAttribute('transform','rotate('+Math.sin(tailPhase)*(6+alarm*15)+' -20 0)');
  bands.forEach((band,i)=>{
-   const phase=time*.42+i*1.9;
-   band.setAttribute('transform','translate('+Math.sin(phase)*4+' '+Math.cos(phase*.8)*3+')');
+   const phase=time*.25+i*1.9;
+   band.setAttribute('transform','translate('+Math.sin(phase)*9+' '+Math.cos(phase*.8)*4+')');
    band.setAttribute('opacity',.31+Math.sin(phase)*.09);
  });
  const shellTarget=time<shellHoldUntil?1:0;
@@ -286,8 +288,8 @@ function frame(now){
    const spread=Math.sin(Math.PI*weedOpen[i]);
    weedBend[i]*=Math.exp(-dt*1.8);
    const nearbyFlow=flow*flowInfluence(i?w:w*.02,h*(i?.51:.73));
-   leaves.setAttribute('transform','skewX('+((i?1:-1)*((.7+Math.sin(time*1.15)*.55)*7+weedBend[i]+nearbyFlow*24))+')');
-   leafParts.forEach((leaf,j)=>leaf.setAttribute('transform','rotate('+((j-3)*spread*8+Math.sin(time*.8+j*.7)*2)+')'));
+   leaves.setAttribute('transform','skewX('+((i?1:-1)*((.7+Math.sin(time*.65)*.55)*7+weedBend[i]+nearbyFlow*24))+')');
+   leafParts.forEach((leaf,j)=>leaf.setAttribute('transform','rotate('+((j-3)*spread*8+Math.sin(time*.55+j*.7)*2)+')'));
  });
  if(time>=nextBubble){
    if(!burstLeft)burstLeft=Math.random()<.5?2:3;
@@ -296,7 +298,7 @@ function frame(now){
  for(let i=ripples.length-1;i>=0;i--){
    const p=ripples[i],age=(time-p.start)/(p.duration||.55);
    if(age>=1){p.n.remove();ripples.splice(i,1);continue}
-   pose(p.n,p.x,p.y,size*(p.scale||(.65+age*.8)));p.n.setAttribute('opacity',p.secret?Math.min(1,age*6)*(1-age)*.8:1-age);
+   pose(p.n,p.x,p.y,size*(p.scale||(.65+age*.8)));p.n.setAttribute('opacity',p.secret?Math.min(1,age*6)*(1-age)*.8:(p.opacity??1)*(1-age));
  }
  for(let i=sandGrains.length-1;i>=0;i--){const g=sandGrains[i],age=(time-g.start)/1.8;if(age>=1){g.n.remove();sandGrains.splice(i,1);continue}g.n.setAttribute('transform','translate('+(g.x+g.dx*age)+' '+(g.y-g.dy*Math.sin(Math.PI*age))+')');g.n.setAttribute('opacity',.7*(1-age))}
  for(const b of bubbles.slice()){b.y-=b.speed*dt;b.x+=(current*11*size+b.drift+Math.sin(time*2+b.r)*2)*dt;pose(b.n,b.x,b.y);if(b.y < -20)remove(b)}

@@ -13,7 +13,7 @@ const shoal=Array.from({length:7},()=>add(el('school'),'use',{href:'#distantFish
 let schoolPhase=.07, schoolX=0, splitX=null, splitTime=0;
 let leafPhase=.25, leafSpin=0, babySide=0, crossing=-1, baby;
 let drawing=false, waypoints=[];
-let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailRetraction=0;
+let snailX=.30,snailDirection=1,snailHideUntil=0,snailTrailAt=0,snailTrailPoint=null,snailRetraction=0;
 let snailMeetingUntil=0,snailWasNear=false;
 function setupDiscoveries(bg){
  baby=add(bg,'g',{'data-baby':''});
@@ -22,6 +22,7 @@ function setupDiscoveries(bg){
  add(baby,'path',{d:'M-6 -6q7 -4 15 0',stroke:'#a3dbdc',fill:'none','stroke-width':2});
  add(baby,'circle',{cx:10,cy:-2,r:2,fill:'#244957'});
  pose(el('snail'),w*snailX,h*.83,size);
+ snailTrailPoint=null;
  clearTrail();
 }
 function clearTrail(){
@@ -64,10 +65,14 @@ function drift(dt){
  el('snail').setAttribute('transform','translate('+(w*snailX)+' '+(h*.83)+') scale('+(size*snailDirection)+' '+size+')');
  snailRetraction+=(Number(hidden)-snailRetraction)*(1-Math.exp(-dt*3));
  el('snailBody').setAttribute('transform','translate('+(-10*snailRetraction)+' '+(3*snailRetraction)+') scale('+(1-.65*snailRetraction)+' '+(1-.35*snailRetraction)+')');
- if(!hidden && time>=snailTrailAt){
-   const mark=add(el('ripples'),'ellipse',{rx:3,ry:1,fill:'#b89c76',opacity:.4});
-   ripples.push({n:mark,x:w*snailX-8*size,y:h*.83+9*size,start:time,duration:5,scale:1});snailTrailAt=time+.6;
- }
+ if(!hidden && time>=snailMeetingUntil && time>=snailTrailAt){
+   const point=[w*snailX,h*.83+9*size];
+   if(snailTrailPoint && Math.abs(point[0]-snailTrailPoint[0])>.1*size){
+     const mark=add(el('ripples'),'path',{d:'M0 0 L'+((point[0]-snailTrailPoint[0])/size)+' 0',fill:'none',stroke:'#ad916d','stroke-width':1.2,'stroke-linecap':'round','pointer-events':'none'});
+     ripples.push({n:mark,x:snailTrailPoint[0],y:point[1],start:time,duration:10,scale:1,opacity:.4});
+   }
+   snailTrailPoint=point;snailTrailAt=time+.6;
+ }else if(hidden || time<snailMeetingUntil)snailTrailPoint=null;
  schoolPhase=(schoolPhase+dt*.045)%1.35;
  schoolX=(schoolPhase-.16)*(w+100*size);
  shoal.forEach((fish,i)=>{

@@ -59,12 +59,16 @@ export default function SeaStar() {
           onPressIn={startHold} onPressOut={cancelHold} onLongPress={showBack} delayLongPress={HOLD_MS}
           style={[styles.reveal, {top: insets.top + 8, left: insets.left + 14}]}>
           {holding && <Animated.View pointerEvents="none" style={[styles.progress, {transform: [{scale: progress.interpolate({inputRange: [0, 1], outputRange: [0.2, 1]})}]}]} />}
+          <Text style={styles.revealArrow}>←</Text>
+          <Text style={styles.revealLabel}>GIỮ</Text>
         </Pressable>}
   </View>;
 }
 const styles = StyleSheet.create({
   back: {position:'absolute', width:56, height:56, borderRadius:28, alignItems:'center', justifyContent:'center', backgroundColor:'#fff3cd', borderWidth:2, borderColor:'#21746b'},
-  reveal: {position:'absolute', width:56, height:56, alignItems:'center', justifyContent:'center'},
-  progress: {width:44, height:44, borderRadius:22, borderWidth:3, borderColor:'#21746b', backgroundColor:'#fff3cd88'},
+  reveal: {position:'absolute', width:56, height:56, borderRadius:28, alignItems:'center', justifyContent:'center', backgroundColor:'#fff3cddd', borderWidth:2, borderColor:'#21746b'},
+  progress: {position:'absolute', width:48, height:48, borderRadius:24, backgroundColor:'#75ddd6'},
+  revealArrow: {fontSize:24, color:'#145e59', lineHeight:26},
+  revealLabel: {fontSize:10, fontWeight:'bold', color:'#145e59', lineHeight:12},
   arrow: {fontSize:32, color:'#145e59', lineHeight:38},
 });
